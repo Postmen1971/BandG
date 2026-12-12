@@ -1,0 +1,34 @@
+name: Galvanik-Tipps aus der Zeitung übernehmen
+
+# Holt jeden Tag die Galvanik-Tipps und Neuheiten aus der Zeitung (Postmen1971/zeitung, galvanik.py)
+# und trägt sie in index.html ein – nur wenn sich etwas geändert hat, gibt es einen neuen Commit.
+on:
+  schedule:
+    - cron: "17 2 * * *"    # ca. 03:17 Uhr (Winterzeit)
+    - cron: "29 16 * * *"   # ca. 17:29 Uhr (Winterzeit)
+  workflow_dispatch:        # manuell: Actions -> Galvanik-Tipps ... -> Run workflow
+
+permissions:
+  contents: write
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: Postmen1971/zeitung
+          path: zeitung-quelle
+          sparse-checkout: galvanik.py
+          sparse-checkout-cone-mode: false
+      - name: Tipps übernehmen
+        run: python3 tools/galvanik_sync.py zeitung-quelle/galvanik.py
+      - name: Speichern, falls geändert
+        run: |
+          if git diff --quiet index.html; then echo "Keine Änderung"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898599+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Galvanik-Tipps aus der Zeitung übernommen"
+          git push
